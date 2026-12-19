@@ -1,0 +1,67 @@
+name: Container & K8s 99% Security Gate
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+  security-events: write
+  id-token: write
+
+jobs:
+  security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Lint Dockerfile (Hadolint)
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: hardening/Dockerfile.hardened
+          failure-threshold: warning
+
+      - name: Scan K8s Manifests (Trivy Config)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'config'
+          scan-ref: 'hardening/k8s'
+          exit-code: '1'
+          severity: 'HIGH,CRITICAL'
+
+      - name: Scan K8s Manifests (Kubescape)
+        uses: kubescape/github-action@main
+        with:
+          files: hardening/k8s/
+          frameworks: nsa,mitre
+          severityThreshold: high
+
+      - name: Build Hardened Image
+        run: docker build -f hardening/Dockerfile.hardened -t secure-app:${{ github.sha }} .
+
+      - name: Scan Image for CVEs (Trivy Image)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: 'secure-app:${{ github.sha }}'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'HIGH,CRITICAL'
+
+      - name: Generate SBOM (Syft)
+        uses: anchore/sbom-action@v0
+        with:
+          image: 'secure-app:${{ github.sha }}'
+          format: 'spdx-json'
+          output-file: 'sbom.spdx.json'
+
+      - name: Upload Trivy SARIF to GitHub Security Tab
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
