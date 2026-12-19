@@ -15,3 +15,10 @@ Zero Trust container and Kubernetes security auditing and hardening suite engine
 ```bash
 chmod +x scripts/audit_container_k8s.sh
 ./scripts/audit_container_k8s.sh
+kubectl apply -f hardening/k8s/namespace-pss-restricted.yaml
+kubectl apply -f hardening/k8s/networkpolicy-default-drop.yaml
+kubectl apply -f hardening/k8s/rbac-least-privilege.yaml
+kubectl apply -f hardening/k8s/deployment-hardened.yaml
+
+# Run CIS Kubernetes Benchmark via kube-bench
+kubectl apply -f [https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml](https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml)
