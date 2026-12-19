@@ -1,5 +1,8 @@
 # k8s-container-99-hardening
 
+<img width="1344" height="756" alt="image" src="https://github.com/user-attachments/assets/82327d01-de0d-425c-9256-1d9b29680afd" />
+
+
 Zero Trust container and Kubernetes security auditing and hardening suite for 99%+ CIS Benchmark and Pod Security Standards (Restricted) compliance.
 
 ## Included Controls
